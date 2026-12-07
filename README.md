@@ -1,27 +1,41 @@
 # L'Ardoise des cafés ☕
 
-Qui paie les cafés ce midi ? Appli web installable (Android, iPhone, PC), sans compte pour les collègues.
+Qui paie les cafés ce midi ? Appli web installable (Android, iPhone, PC), **sans serveur et sans compte**.
 
-- **Appli** : https://manuelmartin67.github.io/ardoise-cafes/ (GitHub Pages)
-- **Données** : une Google Sheet « Ardoise des cafés (données) » dans le Drive du propriétaire,
-  lue et écrite par le script `google/Code.gs` (Google Apps Script, publié en Application Web).
+- **Appli** : https://manuelmartin67.github.io/ardoise-cafes/ (GitHub Pages ne sert qu'à télécharger l'appli, aucune donnée n'y passe)
+- **Données** : sur chaque téléphone. Elles se synchronisent automatiquement entre les membres du groupe
+  par le réseau public décentralisé **Nostr** (6 relais indépendants), **chiffrées** avec la clé du groupe.
 
-## Mise en place du serveur Google (une seule fois)
+## Comment ça marche
 
-1. script.google.com → **Nouveau projet** → nommer « Ardoise des cafés ».
-2. Remplacer tout le contenu de `Code.gs` par celui de [`google/Code.gs`](google/Code.gs). (Pas besoin de fichier `Index`.)
-3. Enregistrer, choisir la fonction `installer` → **Exécuter** → autoriser (Paramètres avancés → Accéder à…).
-4. **Déployer → Nouveau déploiement → Application Web** : Exécuter en tant que **Moi**, Accès **Tout le monde**.
-5. Copier l'URL qui finit par `/exec` et la mettre dans [`config.js`](config.js).
+- Chaque saisie (présence, tournée, annulation, membre) est une opération datée, enregistrée sur le téléphone
+  puis envoyée, chiffrée, aux relais. Les autres téléphones la reçoivent en quelques secondes.
+- Fusion sans conflit : une tournée est unique ; pour les présences et les membres, la saisie la plus récente gagne.
+- Sans réseau, tout reste enregistré sur le téléphone et part dès le retour du réseau.
+- Si les relais oublient des données, chaque téléphone les renvoie automatiquement (il garde l'historique complet).
 
-Si le script était déjà déployé avec l'ancienne version (page Google), il suffit de coller le nouveau `Code.gs`,
-puis **Déployer → Gérer les déploiements → crayon → Nouvelle version** : l'URL `/exec` reste la même.
+## Groupes
 
-## Installer sur le téléphone
+- **Créer un groupe** : nom + participants. L'appli affiche un **QR code et un lien d'invitation**.
+- **Rejoindre** : dans l'appli, « Rejoindre un groupe » → scanner le QR code (ou coller le lien).
+  Sur iPhone, rejoindre **depuis l'appli installée sur l'écran d'accueil** (Safari et l'appli installée ne partagent pas leurs données).
+- Une appli peut suivre plusieurs groupes (menu « Groupe ▾ »).
+- Toute personne qui a le lien d'invitation peut voir et modifier l'ardoise du groupe.
 
-- **Android (Chrome)** : ouvrir le lien → menu ⋮ → **Installer l'application** (ou « Ajouter à l'écran d'accueil »).
-- **iPhone (Safari)** : ouvrir le lien → bouton Partager → **Sur l'écran d'accueil**.
-- **PC (Chrome/Edge)** : icône d'installation dans la barre d'adresse.
+## Sauvegarde
+
+« Groupes et sauvegarde » → **Exporter une sauvegarde** (fichier JSON avec les clés et tout l'historique) / **Restaurer**.
+
+## Reprise de l'ancienne ardoise Google
+
+À la création d'un groupe, la case « Reprendre l'historique de l'ancienne ardoise Google » importe les membres et les
+tournées depuis le script indiqué dans `config.js`. Une fois le groupe repris, le script Google n'est plus utilisé.
+
+## Fichiers
+
+- `index.html` : l'écran ; `app.js` : la logique (journal d'opérations, chiffrement, synchro Nostr)
+- `lib/ardoise-lib.js` : nostr-tools 2.26, qrcode-generator et jsQR, regroupés (fonctionne hors ligne)
+- `sw.js` : cache hors ligne ; `config.js` : adresse de l'ancien script Google (import uniquement)
 
 ## Règle de calcul
 

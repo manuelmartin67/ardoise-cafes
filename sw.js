@@ -1,7 +1,7 @@
 // L'Ardoise des cafés — service worker : l'appli s'ouvre même sans réseau.
-// Les appels au serveur Google ne passent pas par ici (toujours en direct).
-const CACHE = "ardoise-v3";
-const SHELL = ["./", "index.html", "config.js", "manifest.webmanifest",
+// La synchro (relais Nostr, en WebSocket) ne passe pas par ici.
+const CACHE = "ardoise-v5";
+const SHELL = ["./", "index.html", "app.js", "lib/ardoise-lib.js", "config.js", "manifest.webmanifest",
                "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

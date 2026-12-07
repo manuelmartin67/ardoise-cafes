@@ -116,27 +116,100 @@ select{font:inherit;border-radius:999px;padding:9px 12px;border:1px solid var(--
 .setup p{margin:0;font-size:.9rem;color:var(--muted)}
 .foot{text-align:center;font-size:.78rem;color:var(--muted)}
 .foot button{background:none;color:var(--muted);padding:4px 8px;font-weight:500;text-decoration:underline;font-size:.78rem}
+.grp{background:none;color:var(--muted);padding:0;font-weight:500;font-size:.88rem;border-radius:6px}
+.grp strong{color:var(--ink)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel p{margin:0;font-size:.9rem;color:var(--muted)}
+.panel label{font-size:.85rem;font-weight:600;display:flex;flex-direction:column;gap:6px}
+.panel input[type=text],.panel textarea{font:inherit;font-weight:400;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.panel textarea{min-height:120px;resize:vertical}
+.panel .check{flex-direction:row;align-items:center;gap:8px;font-weight:500}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:var(--accent);color:var(--accent-ink)}
+.btn2{background:var(--chip);color:var(--ink)}
+.btn-link{background:none;color:var(--muted);padding:4px 0;font-weight:500;text-decoration:underline;font-size:.85rem}
+.qr{background:#fff;padding:12px;border-radius:12px;width:min(260px,100%);align-self:center;line-height:0}
+.qr svg{width:100%;height:auto}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:.75rem;word-break:break-all;color:var(--muted)}
+video{width:100%;border-radius:12px;background:#000}
+.glist{display:flex;flex-direction:column;gap:6px}
+.glist .g{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px dashed var(--line)}
+.glist .g:first-child{border-top:0}
+.glist .cur{font-size:.75rem;color:var(--accent);font-weight:600}
+.msg{font-size:.88rem;color:var(--warn)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>L'Ardoise des cafés</h1>
-    <div><div class="date" id="today"></div><div class="sync" id="sync">Chargement…</div></div>
+    <div>
+      <h1>L'Ardoise des cafés</h1>
+      <button type="button" class="grp" id="groupBtn" hidden>Groupe : <strong id="groupName"></strong> ▾</button>
+    </div>
+    <div><div class="date" id="today"></div><div class="sync" id="sync"></div></div>
   </header>
-
-  <div class="setup" id="setup" hidden>
-    <h2>Brancher l'ardoise</h2>
-    <p>Colle l'adresse de l'application Web Google (elle finit par <strong>/exec</strong>).</p>
-    <form id="setupForm">
-      <input id="apiUrl" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" required>
-      <button type="submit">Valider</button>
-    </form>
-    <p id="setupMsg"></p>
-  </div>
 
   <div class="notice" id="mode" hidden></div>
 
+  <!-- Accueil : aucun groupe sur ce téléphone -->
+  <div class="panel" id="welcome" hidden>
+    <h2>Bienvenue</h2>
+    <p>L'ardoise est enregistrée sur ton téléphone et se synchronise toute seule avec ceux de ton groupe, sans compte.</p>
+    <div class="btns">
+      <button type="button" class="btn" data-open="join">Rejoindre un groupe</button>
+      <button type="button" class="btn2" data-open="create">Créer un groupe</button>
+    </div>
+  </div>
+
+  <!-- Créer un groupe -->
+  <form class="panel" id="create" hidden>
+    <h2>Créer un groupe</h2>
+    <label>Nom du groupe<input type="text" id="cName" maxlength="40" placeholder="Cantine du midi" required></label>
+    <label>Participants (un par ligne)<textarea id="cMembers" placeholder="Fanny&#10;Christian&#10;Julien"></textarea></label>
+    <label class="check" id="cImportWrap" hidden><input type="checkbox" id="cImport"> Reprendre l'historique de l'ancienne ardoise Google</label>
+    <div class="msg" id="cMsg"></div>
+    <div class="btns"><button type="submit" class="btn" id="cGo">Créer</button><button type="button" class="btn-link" data-close>Annuler</button></div>
+  </form>
+
+  <!-- Rejoindre -->
+  <div class="panel" id="join" hidden>
+    <h2>Rejoindre un groupe</h2>
+    <p>Scanne le QR code d'invitation affiché sur le téléphone d'un membre, ou colle le lien d'invitation.</p>
+    <div class="btns"><button type="button" class="btn" id="scanBtn">Scanner le QR code</button></div>
+    <video id="video" playsinline muted hidden></video>
+    <form class="btns" id="pasteForm"><input type="text" id="pasteLink" placeholder="Coller le lien d'invitation" autocomplete="off" style="flex:1;min-width:0;font:inherit;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"><button type="submit" class="btn2">Rejoindre</button></form>
+    <div class="msg" id="jMsg"></div>
+    <div class="btns"><button type="button" class="btn-link" data-close>Annuler</button></div>
+  </div>
+
+  <!-- Inviter -->
+  <div class="panel" id="invite" hidden>
+    <h2>Inviter dans « <span id="iName"></span> »</h2>
+    <p>Fais scanner ce QR code avec l'appli (bouton « Rejoindre un groupe »), ou envoie le lien. Toute personne qui a ce lien peut voir et modifier l'ardoise du groupe.</p>
+    <div class="qr" id="qr"></div>
+    <div class="btns"><button type="button" class="btn" id="shareInvite">Envoyer le lien</button><button type="button" class="btn2" id="copyInvite">Copier le lien</button></div>
+    <div class="mono" id="iLink"></div>
+    <div class="btns"><button type="button" class="btn-link" data-close>Fermer</button></div>
+  </div>
+
+  <!-- Groupes -->
+  <div class="panel" id="groups" hidden>
+    <h2>Mes groupes</h2>
+    <div class="glist" id="glist"></div>
+    <div class="btns">
+      <button type="button" class="btn2" data-open="join">Rejoindre un groupe</button>
+      <button type="button" class="btn2" data-open="create">Créer un groupe</button>
+    </div>
+    <p>Sauvegarde : un fichier avec tes groupes et tout leur historique, à garder en lieu sûr (il contient les clés des groupes).</p>
+    <div class="btns">
+      <button type="button" class="btn2" id="exportBtn">Exporter une sauvegarde</button>
+      <label class="btn2" style="border-radius:999px;padding:10px 16px;font-weight:600;cursor:pointer">Restaurer<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+    </div>
+    <div class="btns"><button type="button" class="btn-link" data-close>Fermer</button></div>
+  </div>
+
+  <div id="main" hidden>
+  <div class="wrap" style="padding:0">
   <div class="verdict" aria-live="polite">
     <div class="cup" aria-hidden="true"></div>
     <div class="paid" id="paid" role="status" hidden></div>
@@ -171,301 +244,13 @@ select{font:inherit;border-radius:999px;padding:9px 12px;border:1px solid var(--
     <div class="hist" id="hist"></div>
   </section>
 
-  <div class="foot"><button type="button" id="share">Partager l'appli</button> · <button type="button" id="reconf">Changer l'adresse du serveur</button></div>
+  <div class="foot"><button type="button" data-open="invite">Inviter quelqu'un</button> · <button type="button" data-open="groups">Groupes et sauvegarde</button></div>
+  </div>
+  </div>
 </div>
 
 <script src="config.js"></script>
-<script>
-const $ = s => document.querySelector(s);
-const pad = n => String(n).padStart(2,"0");
-function todayStr(){ const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
-let TODAY = todayStr();
-function showDate(){ $("#today").textContent = new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}); }
-showDate();
-
-/* ---------- adresse du serveur ---------- */
-const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
-                set(k,v){ try { v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); } catch(e){} } };
-(function readHash(){
-  const m = location.hash.match(/api=([^&]+)/);
-  if (m) { store.set("ardoise-api", decodeURIComponent(m[1])); history.replaceState(null, "", location.pathname + location.search); }
-})();
-let API = (window.ARDOISE_API || "").trim() || store.get("ardoise-api") || "";
-const validApi = u => /^https:\/\/script\.google(usercontent)?\.com\/.+\/exec\/?$/.test(u||"") || /^https:\/\/script\.google\.com\/a\/.+\/exec\/?$/.test(u||"");
-
-let FIXED = ["Fanny","Christian","Julien","David","Lionel","Zineb","Manu"];
-let people = [], rounds = [], presents = [], pendingDel = null, busy = 0, presentsTimer = null, loaded = false;
-
-/* ---------- cache local (affichage instantané, même hors ligne) ---------- */
-function saveCache(st){ store.set("ardoise-cache", JSON.stringify({day:TODAY, st})); }
-function loadCache(){
-  try { const c = JSON.parse(store.get("ardoise-cache")||"null"); if (!c) return;
-    if (c.day !== TODAY) c.st.presents = [];
-    apply(c.st, true);
-  } catch(e){}
-}
-
-/* ---------- serveur ---------- */
-// Les actions s'affichent tout de suite ; l'enregistrement part en arrière-plan,
-// une requête à la fois et dans l'ordre. Une réponse du serveur n'écrase l'écran
-// que quand il n'y a plus rien en attente (sinon on garde la saisie en cours).
-const queue = []; let sending = false, failed = false, gen = 0;
-function call(action, args){
-  const url = API + "?action=" + encodeURIComponent(action) + "&today=" + TODAY +
-              "&args=" + encodeURIComponent(JSON.stringify(args)) + "&_=" + Date.now();
-  return fetch(url, {redirect:"follow", cache:"no-store"})
-    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
-    .then(t => { let j; try { j = JSON.parse(t); } catch(e){ throw new Error("bad-json"); } if (!j.ok) throw new Error(j.error||"erreur"); return j.state; });
-}
-function onError(e){
-  syncLabel(navigator.onLine === false ? "Hors ligne" : "Pas de connexion au serveur", true);
-  if (e.message === "bad-json") showMode("Le serveur Google ne répond pas comme prévu. Vérifie que le déploiement est en accès « Tout le monde ».");
-}
-function idle(){ return !queue.length && !sending && !presentsTimer; }
-function receive(st, g){
-  loaded = true; hideMode();
-  if (idle() && (g === undefined || g === gen)) { saveCache(st); apply(st); failed = false; }
-}
-function enqueue(action, ...args){
-  if (!API) return;
-  const last = queue[queue.length-1];
-  if (action === "setPresents" && last && last.action === "setPresents") last.args = args;
-  else queue.push({action, args});
-  gen++; syncLabel(); pump();
-}
-function pump(){
-  if (sending) return;
-  const op = queue.shift();
-  if (!op){ if (failed && !presentsTimer){ failed = false; api("getState").catch(()=>{}); } else syncLabel(); return; }
-  sending = true;
-  call(op.action, op.args)
-    .then(st => { sending = false; receive(st); }, e => { sending = false; failed = true; onError(e); })
-    .then(pump);
-}
-// lecture simple (démarrage, rafraîchissement, configuration)
-function api(action, ...args){
-  if (!API) return Promise.reject(new Error("no-api"));
-  busy++; syncLabel(); const g = gen;
-  return call(action, args)
-    .then(st => { busy--; receive(st, g); if (idle()) syncLabel(); return st; })
-    .catch(e => { busy--; onError(e); throw e; });
-}
-function apply(st, fromCache){
-  if (!st) return;
-  FIXED = st.fixed || FIXED;
-  mergePeople(st.membres || []);
-  rounds = st.tournees || [];
-  if (!presentsTimer) presents = st.presents || [];
-  render(); if (!fromCache) syncLabel();
-}
-function syncLabel(msg, err){
-  const t = new Date(), el = $("#sync");
-  el.classList.toggle("err", !!err);
-  el.textContent = msg || ((busy || queue.length || sending) ? "Enregistrement…" : `À jour à ${pad(t.getHours())}h${pad(t.getMinutes())}`);
-}
-function refresh(){
-  if (todayStr() !== TODAY){ TODAY = todayStr(); showDate(); presents = []; }
-  if (API && !busy && idle() && document.visibilityState === "visible") api("getState").catch(()=>{});
-}
-
-function mergePeople(docs){
-  const map = Object.fromEntries(docs.map(x=>[x.id,x]));
-  const fixed = FIXED.map((name,i) => ({id:name.toLowerCase(), name, active:true, order:i}));
-  people = fixed.map(f => ({...f, ...(map[f.id]||{}), name:f.name, order:f.order}))
-    .concat(docs.filter(x => !fixed.some(f=>f.id===x.id)));
-}
-
-/* ---------- calcul ---------- */
-function stats(){
-  const s = {};
-  people.forEach(p => s[p.id] = {paid:0, drank:0, last:""});
-  rounds.forEach(r => {
-    const n = r.presents.length;
-    if (s[r.payer]) { s[r.payer].paid += n; if ((r.at||r.date) > s[r.payer].last) s[r.payer].last = r.at||r.date; }
-    r.presents.forEach(id => { if (s[id]) s[id].drank += 1; });
-  });
-  Object.values(s).forEach(v => v.solde = v.paid - v.drank);
-  return s;
-}
-function nameOf(id){ return (people.find(p=>p.id===id)||{}).name || id; }
-function nextPayer(s){
-  const here = presents.filter(id => s[id]);
-  if (!here.length) return null;
-  return here.slice().sort((a,b) =>
-    s[a].solde - s[b].solde || (s[a].last||"").localeCompare(s[b].last||"") || nameOf(a).localeCompare(nameOf(b),"fr")
-  )[0];
-}
-
-/* ---------- rendu ---------- */
-let lastPaidShown = null;
-function renderPaid(){
-  const el = $("#paid");
-  const today = rounds.filter(r => r.date === TODAY).sort((a,b)=>(b.at||"").localeCompare(a.at||""));
-  const r = today[0];
-  $("#whoLabel").textContent = r ? "Prochaine tournée pour" : "Aujourd'hui, les cafés sont pour";
-  if (!r){ el.hidden = true; lastPaidShown = null; return; }
-  const n = r.presents.length, d = r.at ? new Date(r.at) : null;
-  const when = d && !isNaN(d) ? ` à ${pad(d.getHours())}h${pad(d.getMinutes())}` : "";
-  el.innerHTML = `<span class="ok" aria-hidden="true">✓</span><span>${esc(nameOf(r.payer))} vient de payer ${n} café${n>1?"s":""}` +
-    `<small>${r.pending ? "Enregistrement…" : "Merci" + when}</small></span>`;
-  el.hidden = false;
-  const sig = r.payer + "|" + n;
-  if (lastPaidShown !== null && lastPaidShown !== sig){ el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
-  lastPaidShown = sig;
-}
-function render(){
-  const s = stats();
-  renderPaid();
-  const next = nextPayer(s);
-  const n = presents.length;
-  const can = !!API;
-  $("#count").textContent = n ? `${n} présent${n>1?"s":""} · ${n} café${n>1?"s":""}` : "";
-
-  if (!next){ $("#who").textContent = "En attente"; $("#why").textContent = "Cochez qui est là ce midi."; }
-  else {
-    $("#who").textContent = nameOf(next);
-    const v = s[next];
-    $("#why").textContent = `Solde de ${fmt(v.solde)} : ${v.paid} café${v.paid>1?"s":""} offert${v.paid>1?"s":""} pour ${v.drank} bu${v.drank>1?"s":""}. Tournée de ${n} café${n>1?"s":""}.`;
-  }
-  const pay = $("#pay");
-  pay.disabled = !next || !can;
-  pay.textContent = next ? `${nameOf(next)} a payé ${n} café${n>1?"s":""}` : "A payé";
-  pay.dataset.id = next || "";
-  const sel = $("#other");
-  sel.innerHTML = '<option value="">Quelqu\'un d\'autre a payé…</option>' +
-    presents.filter(id => id!==next && s[id]).map(id => `<option value="${esc(id)}">${esc(nameOf(id))}</option>`).join("");
-  sel.disabled = !next || !can;
-
-  const shown = people.filter(p=>p.active!==false && !p.pending).sort(byOrder);
-  const sig = shown.map(p=>p.id+"|"+p.name).join("\n"), chips = $("#chips");
-  if (chips.dataset.sig !== sig){
-    chips.dataset.sig = sig;
-    chips.innerHTML = shown.map(p =>
-      `<button class="chip" data-id="${esc(p.id)}" aria-pressed="false"><span class="dot"></span>${esc(p.name)}</button>`).join("");
-  }
-  chips.querySelectorAll(".chip").forEach(b => { const on = String(presents.includes(b.dataset.id)); if (b.getAttribute("aria-pressed") !== on) b.setAttribute("aria-pressed", on); });
-
-  const list = people.slice().sort((a,b)=> s[a.id].solde - s[b.id].solde || byName(a,b));
-  $("#board").innerHTML = `<div class="row head"><span>Nom</span><span class="n">Offerts</span><span class="n">Bus</span><span class="n">Solde</span></div>` +
-    list.map(p => {
-      const v = s[p.id], here = presents.includes(p.id);
-      const tag = p.id===next ? '<span class="tag next">paie</span>' : here ? '<span class="tag">là</span>' : "";
-      return `<div class="row ${p.active===false?"off":""}">
-        <div class="name"><span>${esc(p.name)}</span>${tag}${p.active===false?'<span class="tag">parti</span>':""}
-          <button class="x" data-toggle="${esc(p.id)}">${p.active===false?"réactiver":"retirer"}</button></div>
-        <span class="n">${v.paid}</span><span class="n">${v.drank}</span>
-        <span class="solde ${v.solde<0?"neg":v.solde>0?"pos":""}">${fmt(v.solde)}</span></div>`;
-    }).join("");
-
-  const hist = rounds.slice().sort((a,b)=>(b.at||b.date).localeCompare(a.at||a.date)).slice(0,15);
-  $("#hist").innerHTML = hist.map(r => {
-    const dt = new Date(r.date+"T12:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"});
-    const ctrl = r.pending ? `<span class="meta">enregistrement…</span>` : pendingDel===r.id
-      ? `<span class="confirm"><button class="btn-del" data-del="${esc(r.id)}">Supprimer</button><button class="btn-ghost" data-cancel>Annuler</button></span>`
-      : `<button class="x" data-ask="${esc(r.id)}">annuler</button>`;
-    return `<div class="h"><div><strong>${esc(nameOf(r.payer))}</strong> a offert ${r.presents.length} café${r.presents.length>1?"s":""}
-      <div class="meta">${dt} · ${r.presents.map(nameOf).map(esc).join(", ")}</div></div>${ctrl}</div>`;
-  }).join("") || `<div class="empty">${loaded ? "Aucune tournée enregistrée. La première se fait depuis le bandeau du haut." : "…"}</div>`;
-}
-const fmt = n => (n>0?"+":"")+n;
-const byName = (a,b) => a.name.localeCompare(b.name,"fr");
-const byOrder = (a,b) => (a.order??99) - (b.order??99) || byName(a,b);
-const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function showMode(t){ const m=$("#mode"); m.textContent=t; m.hidden=false; }
-function hideMode(){ $("#mode").hidden = true; }
-
-/* ---------- actions ---------- */
-// les coches partent 0,8 s après le dernier tapotement (une seule écriture)
-function queuePresents(){
-  render();
-  if (!API) return;
-  clearTimeout(presentsTimer);
-  presentsTimer = setTimeout(() => { presentsTimer = null; enqueue("setPresents", presents.slice()); }, 800);
-  syncLabel();
-}
-function flush(){
-  if (presentsTimer){ clearTimeout(presentsTimer); presentsTimer = null; enqueue("setPresents", presents.slice()); }
-}
-function nowIso(){ return new Date().toISOString(); }
-function payRound(payer){
-  if (!payer || !API) return;
-  flush();
-  const ids = presents.slice();
-  rounds = rounds.concat([{id:"tmp-"+Date.now(), date:TODAY, at:nowIso(), payer, presents:ids, pending:true}]);
-  render();
-  enqueue("addRound", payer, ids);
-}
-
-$("#chips").addEventListener("click", e => {
-  const b = e.target.closest(".chip"); if (!b) return;
-  const id = b.dataset.id;
-  presents = presents.includes(id) ? presents.filter(x=>x!==id) : [...presents, id];
-  queuePresents();
-});
-$("#all").addEventListener("click", () => { presents = people.filter(p=>p.active!==false && !p.pending).map(p=>p.id); queuePresents(); });
-$("#none").addEventListener("click", () => { presents = []; queuePresents(); });
-$("#pay").addEventListener("click", e => payRound(e.currentTarget.dataset.id));
-$("#other").addEventListener("change", e => { const v=e.target.value; e.target.value=""; payRound(v); });
-$("#addForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const name = $("#newName").value.trim(); if (!name || !API) return;
-  $("#newName").value = "";
-  if (people.some(p => p.name.toLowerCase()===name.toLowerCase())) return;
-  people = people.concat([{id:"tmp-"+Date.now(), name, active:true, pending:true}]);
-  render();
-  flush(); enqueue("addMember", name);
-});
-document.addEventListener("click", e => {
-  const t = e.target;
-  if (t.dataset.ask){ pendingDel = t.dataset.ask; render(); }
-  else if (t.hasAttribute("data-cancel")){ pendingDel = null; render(); }
-  else if (t.dataset.del){
-    const id = t.dataset.del; pendingDel = null;
-    rounds = rounds.filter(r => r.id !== id); render();
-    flush(); enqueue("deleteRound", id);
-  }
-  else if (t.dataset.toggle){
-    const p = people.find(x=>x.id===t.dataset.toggle); if (!p || p.pending) return;
-    const active = p.active===false;
-    p.active = active;
-    if (!active) presents = presents.filter(x=>x!==p.id);
-    render();
-    flush(); enqueue("setMemberActive", p.id, p.name, active);
-  }
-});
-
-/* ---------- configuration ---------- */
-function showSetup(msg){
-  $("#setup").hidden = false;
-  $("#apiUrl").value = API || "";
-  $("#setupMsg").textContent = msg || "";
-  syncLabel("Serveur non configuré", true);
-}
-$("#setupForm").addEventListener("submit", e => {
-  e.preventDefault();
-  const u = $("#apiUrl").value.trim();
-  if (!validApi(u)) { $("#setupMsg").textContent = "Cette adresse ne ressemble pas à une application Web Google (…/exec)."; return; }
-  API = u; store.set("ardoise-api", u);
-  $("#setupMsg").textContent = "Connexion…";
-  api("getState").then(() => { $("#setup").hidden = true; }, () => { $("#setupMsg").textContent = "Le serveur ne répond pas. Vérifie l'adresse et que l'accès est « Tout le monde »."; });
-});
-$("#reconf").addEventListener("click", () => showSetup());
-$("#share").addEventListener("click", async () => {
-  let link = location.origin + location.pathname;
-  if (!(window.ARDOISE_API||"").trim() && API) link += "#api=" + encodeURIComponent(API);
-  const data = {title:"L'Ardoise des cafés", text:"Qui paie les cafés ce midi ?", url:link};
-  try { if (navigator.share) { await navigator.share(data); return; } } catch(e){ return; }
-  try { await navigator.clipboard.writeText(link); showMode("Lien copié : " + link); } catch(e){ showMode(link); }
-});
-
-/* ---------- démarrage ---------- */
-mergePeople([]); loadCache(); render();
-if (API) api("getState").catch(()=>{}); else showSetup();
-setInterval(refresh, 20000);
-document.addEventListener("visibilitychange", refresh);
-window.addEventListener("online", refresh);
-
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
-</script>
+<script src="lib/ardoise-lib.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
