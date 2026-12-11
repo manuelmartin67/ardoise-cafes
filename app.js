@@ -316,23 +316,17 @@ function orderLines(){
   const lines = [...by.values()].sort((a, b) => b.names.length - a.names.length || rank(a.drink) - rank(b.drink) || a.drink.localeCompare(b.drink, "fr"));
   return { lines, none };
 }
-const orderText = () => orderLines().lines.map(l => `${l.names.length} ${l.drink.toLowerCase()}`).join(", ");
 function renderOrder(){
   const { lines, none } = orderLines();
   const sec = $("#orderSec");
   const any = Object.keys(drinkOf).length > 0;
   sec.hidden = !any;                       // rien tant que personne n'a de boisson habituelle
   if (!any) return;
-  $("#orderCopy").hidden = !lines.length;
   $("#order").innerHTML = (lines.map(l => `<div class="ol"><span class="on">${l.names.length}</span><span><strong>${esc(l.drink)}</strong>` +
       `<small>${l.names.map(esc).join(", ")}</small></span></div>`).join("") +
     (none.length ? `<div class="ol none"><span class="on">${none.length}</span><span><strong>Sans boisson habituelle</strong><small>${none.map(esc).join(", ")}</small></span></div>` : ""))
     || `<div class="empty">Cochez qui est là pour préparer la commande.</div>`;
 }
-$("#orderCopy").addEventListener("click", async () => {
-  const t = orderText(); if (!t) return;
-  try { await navigator.clipboard.writeText(t); showMode("Commande copiée : " + t); } catch(e){ showMode(t); }
-});
 
 /* ---------- réglage des boissons ---------- */
 let drinksSig = "";

@@ -26,7 +26,7 @@ Qui paie les cafés ce midi ? Appli web installable (Android, iPhone, PC), **san
 
 - « Boissons… » (sous « Qui est là ce midi ? ») : choisir la **boisson habituelle** de chacun et modifier la **liste des boissons** du groupe.
 - Dès qu'une boisson est choisie, la section **« La commande »** affiche, selon les présents cochés, les boissons regroupées
-  (ex. 2 Expresso, 1 Déca) avec les prénoms, prête à être lue au comptoir. Bouton « Copier » pour la recopier.
+  (ex. 2 Expresso, 1 Déca) avec les prénoms, prête à être lue au comptoir.
 - Partagé avec tout le groupe comme le reste. Facultatif : un groupe qui ne s'en sert pas ne voit rien de changé.
 
 ## Sauvegarde
