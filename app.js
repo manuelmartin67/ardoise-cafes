@@ -5,6 +5,8 @@
  * public Nostr (plusieurs relais indépendants). Aucun serveur à nous, aucun compte.
  * Fusion sans conflit : une tournée est un événement unique ; pour les présences
  * et les membres, la saisie la plus récente gagne.
+ * Boissons (optionnel) : « drinks » = liste des boissons du groupe, « drink » = boisson
+ * habituelle d'un membre ; la saisie la plus récente gagne. Les anciennes versions les ignorent.
  */
 (function () {
 "use strict";
@@ -96,20 +98,27 @@ function later(g){
 const mkOp = (t, data) => Object.assign({ id: newId(), t, at: Date.now(), dev: DEV }, data);
 const newer = (a, b) => !b || a.at > b.at || (a.at === b.at && a.id > b.id);
 
+const DEFAULT_DRINKS = ["Expresso", "Café allongé", "Cappuccino", "Déca", "Thé", "Chocolat"];
 let people = [], rounds = [], presents = [], hereDraft = {}, pendingDel = null;
+let drinkList = DEFAULT_DRINKS.slice(), drinkOf = {};
 function refold(){
   const g = cur; if (!g){ render(); return; }
-  const mem = {}, rs = {}, undone = new Set(), here = {}; let meta = null;
+  const mem = {}, rs = {}, undone = new Set(), here = {}, dk = {}; let meta = null, dl = null;
   for (const op of Object.values(g.ops)){
     if (op.t === "member"){ if (newer(op, mem[op.mid])) mem[op.mid] = op; }
     else if (op.t === "round") rs[op.id] = op;
     else if (op.t === "undo") undone.add(op.ref);
     else if (op.t === "meta"){ if (newer(op, meta)) meta = op; }
+    else if (op.t === "drinks"){ if (Array.isArray(op.list) && newer(op, dl)) dl = op; }
+    else if (op.t === "drink"){ if (op.mid && newer(op, dk[op.mid])) dk[op.mid] = op; }
     else if (op.t === "here" && op.date === TODAY){
       for (const [m, v] of Object.entries(op.set || {})) if (!here[m] || newer(op, here[m].op)) here[m] = {op, v};
     }
   }
   if (meta && meta.name && meta.name !== g.name){ g.name = meta.name; saveList(); }
+  drinkList = dl ? dl.list.filter(x => typeof x === "string" && x.trim()) : DEFAULT_DRINKS.slice();
+  drinkOf = {};
+  for (const [m, o] of Object.entries(dk)) if (typeof o.drink === "string" && o.drink.trim()) drinkOf[m] = o.drink;
   people = Object.values(mem).map(o => ({ id: o.mid, name: o.name, active: o.active !== false, order: o.order ?? 99 }));
   rounds = Object.values(rs).filter(r => !undone.has(r.id)).map(r => ({
     id: r.id, date: r.date, at: new Date(r.at).toISOString(), payer: r.payer, presents: r.presents || [], pending: g.outbox.has(r.id) }));
@@ -258,12 +267,16 @@ function render(){
 
   // les boutons de présence ne sont reconstruits que si la liste change (aucun tapotement perdu)
   const shown = people.filter(p => p.active).sort(byOrder);
-  const sig = shown.map(p => p.id + "|" + p.name).join("\n"), chips = $("#chips");
+  const sig = shown.map(p => p.id + "|" + p.name + "|" + (drinkOf[p.id] || "")).join("\n"), chips = $("#chips");
   if (chips.dataset.sig !== sig){
     chips.dataset.sig = sig;
-    chips.innerHTML = shown.map(p => `<button class="chip" data-id="${esc(p.id)}" aria-pressed="false"><span class="dot"></span>${esc(p.name)}</button>`).join("");
+    chips.innerHTML = shown.map(p => `<button class="chip" data-id="${esc(p.id)}" aria-pressed="false"><span class="dot"></span>${esc(p.name)}` +
+      (drinkOf[p.id] ? `<small class="drk">${esc(drinkOf[p.id])}</small>` : "") + `</button>`).join("");
   }
   chips.querySelectorAll(".chip").forEach(b => { const on = String(presents.includes(b.dataset.id)); if (b.getAttribute("aria-pressed") !== on) b.setAttribute("aria-pressed", on); });
+
+  renderOrder();
+  if (panel === "drinks") renderDrinks();
 
   const list = people.slice().sort((a, b) => s[a.id].solde - s[b.id].solde || byName(a, b));
   $("#board").innerHTML = `<div class="row head"><span>Nom</span><span class="n">Offerts</span><span class="n">Bus</span><span class="n">Solde</span></div>` +
@@ -288,8 +301,71 @@ function render(){
   }).join("") || `<div class="empty">Aucune tournée enregistrée. La première se fait depuis le bandeau du haut.</div>`;
 }
 
+/* ---------- la commande (boissons des présents, regroupées) ---------- */
+function orderLines(){
+  const by = new Map(), none = [];
+  presents.map(id => people.find(p => p.id === id)).filter(Boolean).sort(byOrder).forEach(p => {
+    const d = drinkOf[p.id];
+    if (!d){ none.push(p.name); return; }
+    const k = d.toLowerCase();
+    if (!by.has(k)) by.set(k, { drink: d, names: [] });
+    by.get(k).names.push(p.name);
+  });
+  // ordre : la liste du groupe, puis les boissons qui n'y sont plus
+  const rank = d => { const i = drinkList.findIndex(x => x.toLowerCase() === d.toLowerCase()); return i < 0 ? 999 : i; };
+  const lines = [...by.values()].sort((a, b) => b.names.length - a.names.length || rank(a.drink) - rank(b.drink) || a.drink.localeCompare(b.drink, "fr"));
+  return { lines, none };
+}
+function renderOrder(){
+  const { lines, none } = orderLines();
+  const sec = $("#orderSec");
+  const any = Object.keys(drinkOf).length > 0;
+  sec.hidden = !any;                       // rien tant que personne n'a de boisson habituelle
+  if (!any) return;
+  $("#order").innerHTML = (lines.map(l => `<div class="ol"><span class="on">${l.names.length}</span><span><strong>${esc(l.drink)}</strong>` +
+      `<small>${l.names.map(esc).join(", ")}</small></span></div>`).join("") +
+    (none.length ? `<div class="ol none"><span class="on">${none.length}</span><span><strong>Sans boisson habituelle</strong><small>${none.map(esc).join(", ")}</small></span></div>` : ""))
+    || `<div class="empty">Cochez qui est là pour préparer la commande.</div>`;
+}
+
+/* ---------- réglage des boissons ---------- */
+let drinksSig = "";
+function renderDrinks(force){
+  const shown = people.filter(p => p.active).sort(byOrder);
+  // on ne reconstruit que si la liste change ; sinon on met juste les choix à jour (pas de focus perdu)
+  const sig = JSON.stringify([drinkList, shown.map(p => [p.id, p.name, drinkList.some(d => d.toLowerCase() === (drinkOf[p.id] || "").toLowerCase()) ? "" : drinkOf[p.id] || ""])]);
+  if (!force && sig === drinksSig){
+    $("#dPeople").querySelectorAll("select[data-drink]").forEach(sel => {
+      const want = drinkOf[sel.dataset.drink] || "";
+      const opt = [...sel.options].find(o => o.value.toLowerCase() === want.toLowerCase());
+      if (opt && !opt.selected) opt.selected = true;
+    });
+    return;
+  }
+  drinksSig = sig;
+  const opts = cur => `<option value="">—</option>` +
+    drinkList.concat(cur && !drinkList.some(d => d.toLowerCase() === cur.toLowerCase()) ? [cur] : [])
+      .map(d => `<option value="${esc(d)}"${cur && d.toLowerCase() === cur.toLowerCase() ? " selected" : ""}>${esc(d)}</option>`).join("");
+  $("#dPeople").innerHTML = shown.map(p => `<label class="dp"><span>${esc(p.name)}</span>` +
+    `<select data-drink="${esc(p.id)}">${opts(drinkOf[p.id])}</select></label>`).join("")
+    || '<p>Aucun participant pour l\'instant.</p>';
+  $("#dList").innerHTML = drinkList.map((d, i) => `<span class="dl">${esc(d)}<button type="button" class="x" data-rmdrink="${i}" aria-label="Retirer ${esc(d)}">✕</button></span>`).join("")
+    || '<p>Aucune boisson dans la liste.</p>';
+}
+function setDrinkList(list){ if (cur) addOp(cur, mkOp("drinks", { list }), true); }
+$("#dPeople").addEventListener("change", e => {
+  const sel = e.target.closest("select[data-drink]"); if (!sel || !cur) return;
+  addOp(cur, mkOp("drink", { mid: sel.dataset.drink, drink: sel.value }), true);
+});
+$("#dAdd").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = $("#dNew").value.trim().slice(0, 30); $("#dNew").value = "";
+  if (!v || drinkList.some(d => d.toLowerCase() === v.toLowerCase())) return;
+  setDrinkList(drinkList.concat(v));
+});
+
 /* ---------- vues ---------- */
-const PANELS = ["welcome", "create", "join", "invite", "groups"];
+const PANELS = ["welcome", "create", "join", "invite", "groups", "drinks"];
 let panel = null;
 function showView(){
   const p = panel || (cur ? null : "welcome");
@@ -313,6 +389,7 @@ function openPanel(name){
     $("#qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
   }
   if (name === "groups") renderGroups();
+  if (name === "drinks"){ $("#dNew").value = ""; renderDrinks(true); }
   showView();
   window.scrollTo({top: 0, behavior: "smooth"});
 }
@@ -377,6 +454,7 @@ document.addEventListener("click", e => {
     flushHere();
     addOp(cur, mkOp("member", { mid: p.id, name: p.name, active: !p.active, order: p.order }), true);
   }
+  else if (d.rmdrink !== undefined){ setDrinkList(drinkList.filter((_, i) => i !== +d.rmdrink)); }
   else if (d.switch){ selectGroup(groups.find(g => g.gid === d.switch)); panel = null; showView(); }
   else if (d.leave){
     if (leaveAsk !== d.leave){ leaveAsk = d.leave; renderGroups(); return; }
