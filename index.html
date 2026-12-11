@@ -137,6 +137,19 @@ video{width:100%;border-radius:12px;background:#000}
 .glist .g:first-child{border-top:0}
 .glist .cur{font-size:.75rem;color:var(--accent);font-weight:600}
 .msg{font-size:.88rem;color:var(--warn)}
+.chip .drk{font-size:.75rem;color:var(--muted);font-weight:500}
+.order{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px 14px}
+.ol{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px dashed var(--line)}
+.ol:first-child{border-top:0}
+.ol .on{flex:none;min-width:2.2rem;font-family:var(--f-display);font-weight:800;font-size:1.7rem;line-height:1;text-align:right;color:var(--accent);font-variant-numeric:tabular-nums}
+.ol strong{font-size:1.15rem;display:block;line-height:1.2}
+.ol small{display:block;color:var(--muted);font-size:.82rem}
+.ol.none .on{color:var(--muted)}
+.dp{flex-direction:row!important;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px dashed var(--line);font-weight:500!important}
+.dp:first-child{border-top:0}
+.dp select{flex:none;width:11rem}
+.dlist{display:flex;flex-wrap:wrap;gap:6px}
+.dl{display:inline-flex;align-items:center;gap:2px;background:var(--chip);border-radius:999px;padding:4px 4px 4px 12px;font-size:.9rem}
 </style>
 </head>
 <body>
@@ -208,6 +221,17 @@ video{width:100%;border-radius:12px;background:#000}
     <div class="btns"><button type="button" class="btn-link" data-close>Fermer</button></div>
   </div>
 
+  <!-- Boissons habituelles -->
+  <div class="panel" id="drinks" hidden>
+    <h2>Les boissons</h2>
+    <p>La boisson habituelle de chacun sert à préparer la commande avec les présents du jour. Elle est partagée avec tout le groupe.</p>
+    <div id="dPeople"></div>
+    <h2>Liste des boissons du groupe</h2>
+    <div class="dlist" id="dList"></div>
+    <form class="btns" id="dAdd"><input type="text" id="dNew" maxlength="30" placeholder="Ajouter une boisson" autocomplete="off" style="flex:1;min-width:0;font:inherit;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"><button type="submit" class="btn2">Ajouter</button></form>
+    <div class="btns"><button type="button" class="btn" data-close>Terminé</button></div>
+  </div>
+
   <div id="main" hidden>
   <div class="wrap" style="padding:0">
   <div class="verdict" aria-live="polite">
@@ -225,12 +249,18 @@ video{width:100%;border-radius:12px;background:#000}
 
   <section>
     <div class="sec-head"><h2>Qui est là ce midi ?</h2><span class="label" id="count"></span></div>
-    <div class="quick"><button type="button" class="q" id="all">Tout le monde</button><button type="button" class="q" id="none">Personne</button></div>
+    <div class="quick"><button type="button" class="q" id="all">Tout le monde</button><button type="button" class="q" id="none">Personne</button><button type="button" class="q" data-open="drinks">Boissons…</button></div>
     <div class="chips" id="chips"></div>
     <form class="add" id="addForm">
       <input id="newName" placeholder="Ajouter un collègue" autocomplete="off" maxlength="30">
       <button type="submit">Ajouter</button>
     </form>
+  </section>
+
+  <section id="orderSec" hidden>
+    <div class="sec-head"><h2>La commande</h2><button type="button" class="q" id="orderCopy">Copier</button></div>
+    <div class="order" id="order" aria-live="polite"></div>
+    <div class="legend">Selon les présents cochés et la boisson habituelle de chacun. <button type="button" class="btn-link" data-open="drinks" style="font-size:.82rem;padding:0">Modifier les boissons</button></div>
   </section>
 
   <section>
